@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Morocha | Pastelería & Repostería</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Las fotos de productos llenan su espacio (el carrusel usa solo style.css) */
+        .product-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* ===== Ingredientes al pasar el mouse / tocar ===== */
+        .product-img-wrapper {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ingredients-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(60, 36, 21, 0.9);
+            color: #fff;
+            padding: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            z-index: 2;
+            box-sizing: border-box;
+        }
+
+        .ingredients-overlay strong {
+            display: block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.4rem;
+            color: #F2E8DC;
+        }
+
+        .ingredients-overlay p {
+            margin: 0;
+        }
+
+        /* Computadora: al pasar el mouse */
+        @media (hover: hover) {
+            .product-card:hover .ingredients-overlay {
+                opacity: 1;
+                visibility: visible;
+            }
+        }
+
+        /* Celular: al tocar la foto */
+        .product-card.show-ingredients .ingredients-overlay {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ===== BOTONES FLOTANTES (carrito + WhatsApp) ===== */
+        .floating-actions {
+            position: fixed;
+            right: 18px;
+            bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+            z-index: 1500;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        /* Se ocultan cuando el carrito está abierto */
+        body.cart-open .floating-actions {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+        }
+
+        .fab-cart {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--c-primary, #5a3e2b);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 0.8rem 1.2rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-family: var(--font-main);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .fab-cart:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+        }
+
+        .fab-cart .fab-icon {
+            font-size: 1.2rem;
+        }
+
+        .fab-badge {
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 6px;
+            box-sizing: border-box;
+            background: #e53935;
+            color: #fff;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+            transform: scale(0);
+            transition: transform 0.25s ease;
+        }
+
+        .fab-badge.show {
+            transform: scale(1);
+        }
+
+        .fab-cart.bump {
+            animation: fabBump 0.5s ease;
+        }
+
+        @keyframes fabBump {
+            0%   { transform: scale(1); }
+            30%  { transform: scale(1.18) rotate(-4deg); }
+            60%  { transform: scale(0.95) rotate(3deg); }
+            100% { transform: scale(1); }
+        }
+
+        .fab-whatsapp {
+            position: relative;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: #25D366;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease;
+        }
+
+        .fab-whatsapp:hover {
+            transform: scale(1.1);
+        }
+
+        /* Aro que pulsa alrededor del botón de WhatsApp */
+        .fab-whatsapp::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: #25D366;
+            z-index: -1;
+            animation: waRing 2s ease-out infinite;
+        }
+
+        @keyframes waRing {
+            0%   { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.7); opacity: 0; }
+        }
+
+        /* Etiqueta que aparece al pasar el mouse */
+        .fab-whatsapp .fab-tip {
+            position: absolute;
+            right: 70px;
+            background: #fff;
+            color: #333;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        @media (hover: hover) {
+            .fab-whatsapp:hover .fab-tip {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .floating-actions { right: 12px; gap: 10px; }
+            .fab-cart { padding: 0.7rem 1rem; font-size: 0.85rem; }
+            .fab-whatsapp { width: 52px; height: 52px; font-size: 1.5rem; }
+        }
+
+        /* ===== PANTALLA DE INICIO DINÁMICA ===== */
+
+        /* Texto del carrusel: entra con animación (no cambia el tamaño de las fotos) */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .carousel-slide.active .hero-text > * {
+            animation: fadeUp 0.6s ease both;
+        }
+        .carousel-slide.active .hero-text > *:nth-child(1) { animation-delay: 0.05s; }
+        .carousel-slide.active .hero-text > *:nth-child(2) { animation-delay: 0.15s; }
+        .carousel-slide.active .hero-text > *:nth-child(3) { animation-delay: 0.25s; }
+        .carousel-slide.active .hero-text > *:nth-child(4) { animation-delay: 0.35s; }
+
+        /* Aparición suave al hacer scroll */
+        .reveal {
+            opacity: 0;
+            transform: translateY(26px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        .home-block {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* Banner con saludo + cuenta regresiva */
+        .live-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            background: linear-gradient(135deg, var(--c-primary, #5a3e2b), var(--c-accent, #c0562f));
+            color: #fff;
+            border-radius: 18px;
+            padding: 1.3rem 1.6rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .live-greeting strong {
+            display: block;
+            font-size: 1.3rem;
+            margin-bottom: 2px;
+        }
+
+        .live-greeting span {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .pulse {
+            display: inline-block;
+            animation: pulse 1.6s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.25); }
+        }
+
+        .countdown {
+            display: flex;
+            gap: 0.6rem;
+        }
+
+        .cd-box {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            padding: 0.5rem 0.7rem;
+            min-width: 58px;
+            text-align: center;
+        }
+
+        .cd-box b {
+            display: block;
+            font-size: 1.4rem;
+            line-height: 1.2;
+        }
+
+        .cd-box small {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.9;
+        }
+
+        .btn-banner {
+            background: #fff;
+            color: var(--c-primary, #5a3e2b);
+            border: none;
+            border-radius: 999px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: var(--font-main);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-banner:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Frase rotativa en la bienvenida */
+        .rotating-line {
+            font-weight: 700;
+            color: var(--c-accent, #c0562f);
+            margin-top: 0.6rem;
+        }
+
+        #rotating-word {
+            display: inline-block;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        #rotating-word.fade-out {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+
+        /* Tarjetas de categorías */
+        .home-cat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1.2rem;
+        }
+
+        .home-cat-card {
+            background: #F2E8DC;
+            border: 1px solid var(--c-border, #e0d0bd);
+            border-radius: 16px;
+            padding: 1.4rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            font: inherit;
+            color: var(--c-primary, #5a3e2b);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .home-cat-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .home-cat-card .cat-emoji {
+            display: block;
+            font-size: 2.4rem;
+            margin-bottom: 0.4rem;
+            transition: transform 0.3s ease;
+        }
+
+        .home-cat-card:hover .cat-emoji {
+            transform: scale(1.2) rotate(-8deg);
+        }
+
+        .home-cat-card .cat-name {
+            display: block;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .home-cat-card .cat-sub {
+            display: block;
+            font-size: 0.75rem;
+            opacity: 0.75;
+            margin-top: 2px;
+        }
+
+        /* Fila deslizable "Te recomendamos" */
+        .recommended-row {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            padding: 0.5rem 0.2rem 1rem;
+            margin-top: 1rem;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .recommended-row .product-card {
+            flex: 0 0 240px;
+            scroll-snap-align: start;
+        }
+
+        /* Respeta a quienes prefieren menos animaciones */
+        @media (prefers-reduced-motion: reduce) {
+            .carousel-slide.active .hero-text > *,
+            .pulse,
+            .fab-cart.bump,
+            .fab-whatsapp::before { animation: none; }
+            .reveal { opacity: 1; transform: none; transition: none; }
+        }
+
+        @media (max-width: 600px) {
+            .live-banner { flex-direction: column; text-align: center; }
+        }
+
+        /* Estilos complementarios para la facturación y modal */
+        .checkout-form {
+            background: #F2E8DC;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-top: 1rem;
+            border: 1px solid var(--c-border);
+        }
+
+        .checkout-form h4 {
+            font-size: 0.9rem;
+            color: var(--c-primary);
+            margin-bottom: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 0.6rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--c-primary);
+            margin-bottom: 2px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.5rem 0.8rem;
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            outline: none;
+            background: white;
+        }
+
+        .form-group input:focus {
+            border-color: var(--c-accent);
+        }
+
+        /* Modal Factura */
+        .invoice-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(3px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .invoice-modal-overlay.active {
+            display: flex;
+        }
+
+        .invoice-card {
+            background: #FFF;
+            width: 100%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            font-family: 'Courier New', Courier, monospace;
+            color: #222;
+        }
+
+        .invoice-header {
+            text-align: center;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .invoice-header h3 { font-size: 1.2rem; margin-bottom: 4px; }
+        .invoice-header p { font-size: 0.75rem; margin: 2px 0; }
+
+        .invoice-details {
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 0.8rem;
+        }
+
+        .invoice-table {
+            width: 100%;
+            font-size: 0.8rem;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+
+        .invoice-table th, .invoice-table td {
+            text-align: left;
+            padding: 4px 0;
+        }
+
+        .invoice-table th.num, .invoice-table td.num {
+            text-align: right;
+        }
+
+        .invoice-total-section {
+            border-top: 1px dashed #000;
+            padding-top: 0.8rem;
+            font-size: 0.85rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .invoice-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-print {
+            flex: 1;
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: var(--font-main);
+        }
+
+        .btn-close-invoice {
+            background: #666;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: var(--font-main);
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            .invoice-modal-overlay, .invoice-modal-overlay * { visibility: visible; }
+            .invoice-modal-overlay { position: absolute; left: 0; top: 0; background: none; }
+            .invoice-actions { display: none; }
+            .floating-actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. BARRA SUPERIOR DE ANUNCIOS -->
+    <div class="top-bar">
+        <div class="marquee-track">
+            <span>🛵 Recibe desde las 7:30 a.m.</span>
+            <span>🛒 Compra online 24/7</span>
+            <span>🍰 Pedidos personalizados con anticipación</span>
+            <span>🛵 Recibe desde las 7:30 a.m.</span>
+            <span>🛒 Compra online 24/7</span>
+            <span>🍰 Pedidos personalizados con anticipación</span>
+        </div>
+    </div>
+
+    <!-- 2. ENCABEZADO Y NAVEGACIÓN -->
+    <header>
+        <div class="brand">
+            <img src="logo.png" alt="Logo La Morocha" class="nav-logo" onerror="this.style.display='none'">
+            <span class="brand-name">La Morocha</span>
+        </div>
+        <nav>
+            <a href="javascript:void(0)" class="nav-link active" onclick="showTab('inicio', this)">Inicio</a>
+            
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropdown-trigger">Menú ▾</a>
+                <div class="dropdown-menu">
+                    <a href="javascript:void(0)" onclick="showTab('promociones', this)">Promociones</a>
+                    <a href="javascript:void(0)" onclick="showTab('reposteria', this)">Repostería</a>
+                    <a href="javascript:void(0)" onclick="showTab('panaderia', this)">Panadería</a>
+                    <a href="javascript:void(0)" onclick="showTab('tortas', this)">Tortas</a>
+                </div>
+            </div>
+
+            <a href="javascript:void(0)" class="nav-highlight nav-link" onclick="showTab('promociones-semana', this)">Promos de la Semana 🔥</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="showTab('nosotros', this)">Nosotros</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="showTab('sucursales', this)">Entregas</a>
+            <a href="javascript:void(0)" class="nav-link" onclick="showTab('contacto', this)">Contacto</a>
+            <button class="icon-btn" title="Ver Carrito" onclick="toggleCart()">
+                🛒 <span id="cart-count">0</span>
+            </button>
+            <button class="icon-btn-search">🔍</button>
+        </nav>
+    </header>
+
+    <!-- 3. PANEL DESPLEGABLE DEL CARRITO DE COMPRAS -->
+    <div class="cart-drawer-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+    <div class="cart-drawer" id="cart-drawer">
+        <div class="cart-header">
+            <h3>Tu Carrito de Compras</h3>
+            <button class="close-cart-btn" onclick="toggleCart()">&times;</button>
+        </div>
+        <div class="cart-body" id="cart-items">
+            <p class="empty-cart-msg">Tu carrito está vacío</p>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total-box">
+                <span>Total:</span>
+                <span class="cart-total-amount" id="cart-total">Bs. 0.00</span>
+            </div>
+
+            <!-- FORMULARIO DE FACTURACIÓN -->
+            <div class="checkout-form">
+                <h4>Datos para la Factura</h4>
+                <div class="form-group">
+                    <label>Nombre / Razón Social *</label>
+                    <input type="text" id="client-name" placeholder="Ej: Juan Pérez" required>
+                </div>
+                <div class="form-group">
+                    <label>NIT / CI *</label>
+                    <input type="text" id="client-nit" placeholder="Ej: 1234567019" required>
+                </div>
+            </div>
+
+            <button class="btn-checkout" style="margin-top: 1rem;" onclick="processOrder()">FINALIZAR Y ENVIAR PEDIDO</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE FACTURA ELECTRÓNICA -->
+    <div class="invoice-modal-overlay" id="invoice-modal">
+        <div class="invoice-card">
+            <div class="invoice-header">
+                <h3>PASTELERÍA LA MOROCHA</h3>
+                <p>Casa Matriz - Cochabamba, Bolivia</p>
+                <p>NIT: 1029384029</p>
+                <p><b>FACTURA ELECTRÓNICA DE COMPRA</b></p>
+                <p id="inv-code"></p>
+            </div>
+            <div class="invoice-details">
+                <p><b>Fecha:</b> <span id="inv-date"></span></p>
+                <p><b>Cliente:</b> <span id="inv-client"></span></p>
+                <p><b>NIT/CI:</b> <span id="inv-nit"></span></p>
+            </div>
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>Cant.</th>
+                        <th>Detalle</th>
+                        <th class="num">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody id="inv-items-body"></tbody>
+            </table>
+            <div class="invoice-total-section">
+                <span>TOTAL A PAGAR:</span>
+                <span id="inv-total">Bs. 0.00</span>
+            </div>
+            <div class="invoice-actions">
+                <button class="btn-print" onclick="window.print()">🖨️ Imprimir Factura</button>
+                <button class="btn-close-invoice" onclick="closeInvoiceModal()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTONES FLOTANTES: CARRITO + WHATSAPP -->
+    <div class="floating-actions">
+        <button class="fab-cart" id="fab-cart" onclick="toggleCart()" aria-label="Ver carrito">
+            <span class="fab-icon">🛒</span>
+            <span id="fab-total">Mi carrito</span>
+            <span class="fab-badge" id="fab-badge">0</span>
+        </button>
+        <a class="fab-whatsapp" id="fab-whatsapp" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+            💬
+            <span class="fab-tip">¿Necesitas ayuda? Escríbenos</span>
+        </a>
+    </div>
+
+    <!-- PESTAÑA 1: INICIO -->
+    <div id="inicio" class="tab-content active-tab">
+        <section class="hero-carousel-section">
+            <div class="carousel-container">
+                
+                <!-- Slide 1: Combo Tarde de Té -->
+                <div class="carousel-slide active">
+                    <div class="hero-container">
+                        <div class="hero-image">
+                            <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800" alt="Combo Tarde de Té">
+                        </div>
+                        <div class="hero-text">
+                            <span class="badge-promo-tag">🔥 PROMO DE LA SEMANA (-25%)</span>
+                            <h2>COMBO TARDE DE TÉ</h2>
+                            <p class="hero-subtitle">2 Cuñapés + 2 Empanadas + 2 Cafés por solo <span style="color: var(--c-accent); font-weight: bold;">Bs. 24.00</span> <span style="text-decoration: line-through; font-size: 0.9em; opacity: 0.7;">Bs. 32.00</span></p>
+                            <button class="btn-pill-vibrant" onclick="addToCart('Combo Tarde de Té', 24.00)">Añadir al Carrito</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2: Duo Mini Tortas Morochas -->
+                <div class="carousel-slide">
+                    <div class="hero-container">
+                        <div class="hero-image">
+                            <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800" alt="Duo Mini Tortas Morochas">
+                        </div>
+                        <div class="hero-text">
+                            <span class="badge-promo-tag">🔥 PROMO DE LA SEMANA (2x1)</span>
+                            <h2>DUO MINI TORTAS MOROCHAS</h2>
+                            <p class="hero-subtitle">Llévate 2 Mini Tortas al precio de 1 por solo <span style="color: var(--c-accent); font-weight: bold;">Bs. 25.00</span> <span style="text-decoration: line-through; font-size: 0.9em; opacity: 0.7;">Bs. 50.00</span></p>
+                            <button class="btn-pill-vibrant" onclick="addToCart('Duo Mini Tortas Morochas', 25.00)">Añadir al Carrito</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 3: Six-Pack Rolls de Canela -->
+                <div class="carousel-slide">
+                    <div class="hero-container">
+                        <div class="hero-image">
+                            <img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=800" alt="Six-Pack Rolls de Canela">
+                        </div>
+                        <div class="hero-text">
+                            <span class="badge-promo-tag">🔥 PROMO DE LA SEMANA (-15%)</span>
+                            <h2>SIX-PACK ROLLS DE CANELA</h2>
+                            <p class="hero-subtitle">6 Roles de canela glaseados por solo <span style="color: var(--c-accent); font-weight: bold;">Bs. 35.50</span> <span style="text-decoration: line-through; font-size: 0.9em; opacity: 0.7;">Bs. 42.00</span></p>
+                            <button class="btn-pill-vibrant" onclick="addToCart('Six-Pack Rolls de Canela', 35.50)">Añadir al Carrito</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="carousel-arrow prev" onclick="moveSlide(-1)">&#10094;</button>
+                <button class="carousel-arrow next" onclick="moveSlide(1)">&#10095;</button>
+
+                <div class="carousel-dots">
+                    <span class="dot active" onclick="currentSlide(0)"></span>
+                    <span class="dot" onclick="currentSlide(1)"></span>
+                    <span class="dot" onclick="currentSlide(2)"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="benefits-bar">
+            <div class="benefit-item"><span class="benefit-icon">🛵</span><span>Envíos desde 12 bs</span></div>
+            <div class="benefit-divider"></div>
+            <div class="benefit-item"><span class="benefit-icon">🏪</span><span>Retiro en tienda</span></div>
+            <div class="benefit-divider"></div>
+            <div class="benefit-item"><span class="benefit-icon">💳</span><span>Varios métodos de pago</span></div>
+        </section>
+
+        <!-- BANNER: SALUDO + CUENTA REGRESIVA -->
+        <div class="home-block reveal">
+            <div class="live-banner">
+                <div class="live-greeting">
+                    <strong><span id="greeting-emoji" class="pulse">☀️</span> <span id="greeting-text">¡Hola!</span></strong>
+                    <span>Las promos de la semana terminan en:</span>
+                </div>
+                <div class="countdown">
+                    <div class="cd-box"><b id="cd-days">00</b><small>Días</small></div>
+                    <div class="cd-box"><b id="cd-hours">00</b><small>Hrs</small></div>
+                    <div class="cd-box"><b id="cd-mins">00</b><small>Min</small></div>
+                    <div class="cd-box"><b id="cd-secs">00</b><small>Seg</small></div>
+                </div>
+                <button class="btn-banner" onclick="goToTab('promociones-semana')">Ver promos 🔥</button>
+            </div>
+        </div>
+
+        <section class="welcome-section reveal">
+            <h2>Bienvenidos a La Morocha</h2>
+            <p>Selecciona una categoría del menú superior para explorar todas nuestras delicias artesanales.</p>
+            <p class="rotating-line">Hoy se te antoja: <span id="rotating-word">Tortas</span></p>
+        </section>
+
+        <!-- CATEGORÍAS -->
+        <div class="home-block reveal">
+            <div class="section-title-box">
+                <h2>EXPLORA NUESTRO MENÚ</h2>
+                <div class="title-underline"></div>
+            </div>
+            <div class="home-cat-grid">
+                <button class="home-cat-card" onclick="goToTab('promociones')">
+                    <span class="cat-emoji">🎁</span>
+                    <span class="cat-name">Promociones</span>
+                    <span class="cat-sub">Packs y combos</span>
+                </button>
+                <button class="home-cat-card" onclick="goToTab('reposteria')">
+                    <span class="cat-emoji">🍰</span>
+                    <span class="cat-name">Repostería</span>
+                    <span class="cat-sub">Postres y porciones</span>
+                </button>
+                <button class="home-cat-card" onclick="goToTab('panaderia')">
+                    <span class="cat-emoji">🥐</span>
+                    <span class="cat-name">Panadería</span>
+                    <span class="cat-sub">Recién horneado</span>
+                </button>
+                <button class="home-cat-card" onclick="goToTab('tortas')">
+                    <span class="cat-emoji">🎂</span>
+                    <span class="cat-name">Tortas</span>
+                    <span class="cat-sub">Para celebrar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- TE RECOMENDAMOS (se arma solo con productos del menú) -->
+        <div class="home-block reveal">
+            <div class="section-title-box">
+                <h2>TE RECOMENDAMOS</h2>
+                <div class="title-underline"></div>
+                <p>Desliza para ver más ➜</p>
+            </div>
+            <div class="recommended-row" id="recommended-row"></div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA 2: PROMOCIONES DE LA SEMANA -->
+    <div id="promociones-semana" class="tab-content">
+        <section class="weekly-promos-section">
+            <div class="section-title-box">
+                <span class="badge-fire">🔥 ¡OFERTAS POR TIEMPO LIMITADO!</span>
+                <h2>PROMOCIONES DE LA SEMANA</h2>
+                <div class="title-underline"></div>
+                <p>Aprovecha nuestros combos y descuentos especiales válidos únicamente esta semana.</p>
+            </div>
+            <div class="grid-products">
+                <div class="product-card promo-card">
+                    <span class="discount-badge">-25% OFF</span>
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Combo Tarde de Té"></div>
+                    <h4 class="product-title">Combo Tarde de Té</h4>
+                    <p class="product-desc">2 Cuñapés + 2 Empanadas + 2 Cafés</p>
+                    <p class="product-price"><span class="old-price">Bs. 32.00</span><span class="new-price">Bs. 24.00</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Combo Tarde de Té', 24.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card promo-card">
+                    <span class="discount-badge">2x1</span>
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Duo Mini Tortas"></div>
+                    <h4 class="product-title">Duo Mini Tortas Morochas</h4>
+                    <p class="product-desc">Llévate 2 Mini Tortas al precio de 1</p>
+                    <p class="product-price"><span class="old-price">Bs. 50.00</span><span class="new-price">Bs. 25.00</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Duo Mini Tortas Morochas', 25.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card promo-card">
+                    <span class="discount-badge">-15% OFF</span>
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400" alt="Pack Rolls Canela"></div>
+                    <h4 class="product-title">Six-Pack Rolls de Canela</h4>
+                    <p class="product-desc">6 Roles de canela glaseados</p>
+                    <p class="product-price"><span class="old-price">Bs. 42.00</span><span class="new-price">Bs. 35.50</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Six-Pack Rolls de Canela', 35.50)">AÑADIR AL CARRITO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 3: PROMOCIONES -->
+    <div id="promociones" class="tab-content">
+        <section class="category-section">
+            <div class="section-title-box">
+                <h2>PROMOCIONES GENERALES</h2>
+                <div class="title-underline"></div>
+                <p>Nuestros paquetes en oferta permanente para compartir en cualquier momento.</p>
+            </div>
+            <div class="grid-products">
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400" alt="Combo Brownies"></div>
+                    <h4 class="product-title">Pack 4 Brownies</h4>
+                    <p class="product-price">Bs. 40.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pack 4 Brownies', 40.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400" alt="Combo Desayuno"></div>
+                    <h4 class="product-title">Combo Desayuno Morocha</h4>
+                    <p class="product-price">Bs. 28.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Combo Desayuno Morocha', 28.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400" alt="Party Pack"></div>
+                    <h4 class="product-title">Party Pack Horneados (30 unid.)</h4>
+                    <p class="product-price">Bs. 85.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Party Pack Horneados (30 unid.)', 85.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Pack Tartaletas"></div>
+                    <h4 class="product-title">Combo 3 Tartaletas</h4>
+                    <p class="product-price">Bs. 48.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Combo 3 Tartaletas', 48.00)">AÑADIR AL CARRITO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 4: REPOSTERÍA -->
+    <div id="reposteria" class="tab-content">
+        <section class="category-section">
+            <div class="section-title-box">
+                <h2>REPOSTERÍA Y POSTRES</h2>
+                <div class="title-underline"></div>
+                <p>Postres individuales, tartas finas y bocaditos dulces hechos con amor.</p>
+            </div>
+            <div class="grid-products">
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Pie de Limón Individual"></div>
+                    <h4 class="product-title">Pie de Limón Individual</h4>
+                    <p class="product-price">Bs. 14.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pie de Limón Individual', 14.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Tres Leches Individual"></div>
+                    <h4 class="product-title">Tres Leches Individual</h4>
+                    <p class="product-price">Bs. 14.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Tres Leches Individual', 14.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Rosa Negra Individual"></div>
+                    <h4 class="product-title">Rosa Negra Individual</h4>
+                    <p class="product-price">Bs. 67.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Rosa Negra Individual', 67.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Aro Marmolado"></div>
+                    <h4 class="product-title">Aro Marmolado</h4>
+                    <p class="product-price">Bs. 29.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Aro Marmolado', 29.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Aro de Naranja"></div>
+                    <h4 class="product-title">Aro de Naranja</h4>
+                    <p class="product-price">Bs. 27.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Aro de Naranja', 27.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400" alt="Bombones en Caja"></div>
+                    <h4 class="product-title">Bombones en Caja</h4>
+                    <p class="product-price">Bs. 30.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Bombones en Caja', 30.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400" alt="Brownie Porción"></div>
+                    <h4 class="product-title">Brownie Porción</h4>
+                    <p class="product-price">Bs. 14.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Brownie Porción', 14.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Porción Rosa Negra"></div>
+                    <h4 class="product-title">Porción Rosa Negra</h4>
+                    <p class="product-price">Bs. 29.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Porción Rosa Negra', 29.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Pie de Limón Mediano"></div>
+                    <h4 class="product-title">Pie de Limón Mediano</h4>
+                    <p class="product-price">Bs. 49.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pie de Limón Mediano', 49.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Torta Tres Leches Mediano"></div>
+                    <h4 class="product-title">Torta Tres Leches Mediano</h4>
+                    <p class="product-price">Bs. 49.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Torta Tres Leches Mediano', 49.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400" alt="Medialuna"></div>
+                    <h4 class="product-title">Medialuna</h4>
+                    <p class="product-price">Bs. 8.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Medialuna', 8.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Pie de Frutilla Med."></div>
+                    <h4 class="product-title">Pie de Frutilla Med.</h4>
+                    <p class="product-price">Bs. 49.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pie de Frutilla Med.', 49.00)">AÑADIR AL CARRITO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 5: PANADERÍA -->
+    <div id="panaderia" class="tab-content">
+        <section class="category-section">
+            <div class="section-title-box">
+                <h2>PANADERÍA Y HORNEADOS</h2>
+                <div class="title-underline"></div>
+                <p>Panes frescos, horneados tradicionales y bocados salados recién horneados.</p>
+            </div>
+            <div class="grid-products">
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1608039829572-78524f79c4c7?w=400" alt="Empanada de Queso"></div>
+                    <h4 class="product-title">Empanadas de Queso</h4>
+                    <p class="product-price">Bs. 6.50</p>
+                    <button class="btn-add-cart" onclick="addToCart('Empanadas de Queso', 6.50)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Cuñapé Tradicional"></div>
+                    <h4 class="product-title">Cuñapé Tradicional</h4>
+                    <p class="product-price">Bs. 4.50</p>
+                    <button class="btn-add-cart" onclick="addToCart('Cuñapé Tradicional', 4.50)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400" alt="Croissant Mantequilla"></div>
+                    <h4 class="product-title">Croissant de Mantequilla</h4>
+                    <p class="product-price">Bs. 8.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Croissant de Mantequilla', 8.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" alt="Pan de Queso Extra"></div>
+                    <h4 class="product-title">Pan de Queso Especial</h4>
+                    <p class="product-price">Bs. 5.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pan de Queso Especial', 5.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?w=400" alt="Baguette Artesanal"></div>
+                    <h4 class="product-title">Baguette Artesanal</h4>
+                    <p class="product-price">Bs. 10.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Baguette Artesanal', 10.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1608039829572-78524f79c4c7?w=400" alt="Empanada de Carne"></div>
+                    <h4 class="product-title">Empanada de Carne</h4>
+                    <p class="product-price">Bs. 8.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Empanada de Carne', 8.00)">AÑADIR AL CARRITO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 6: TORTAS -->
+    <div id="tortas" class="tab-content">
+        <section class="category-section">
+            <div class="section-title-box">
+                <h2>TORTAS Y PASTELERÍA</h2>
+                <div class="title-underline"></div>
+                <p>Tortas enteras y porciones ideales para tus celebraciones especiales.</p>
+            </div>
+            <div class="grid-products">
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Torta Rosa Negra"></div>
+                    <h4 class="product-title">Torta Rosa Negra</h4>
+                    <p class="product-price">Desde Bs. 229.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Torta Rosa Negra', 229.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Rosa Negra Mutti 10 P"></div>
+                    <h4 class="product-title">Rosa Negra Mutti (10 P)</h4>
+                    <p class="product-price">Bs. 139.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Rosa Negra Mutti (10 P)', 139.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card promo-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=400" alt="Mutti Chocomanjar Chiquitana"></div>
+                    <h4 class="product-title">Mutti Chocomanjar Chiquitana</h4>
+                    <p class="product-price"><span class="old-price">Bs. 119.00</span><span class="new-price">Bs. 119.00</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Mutti Chocomanjar Chiquitana', 119.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Mutti Coco & Limón"></div>
+                    <h4 class="product-title">Mutti Coco & Limón</h4>
+                    <p class="product-price">Desde Bs. 119.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Mutti Coco & Limón', 119.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400" alt="Pasión"></div>
+                    <h4 class="product-title">Pasión</h4>
+                    <p class="product-price">Desde Bs. 119.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Pasión', 119.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Porción Rosa Negra"></div>
+                    <h4 class="product-title">Porción Rosa Negra</h4>
+                    <p class="product-price">Bs. 29.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Porción Rosa Negra', 29.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=400" alt="Beso de Chocolate Mutti"></div>
+                    <h4 class="product-title">Beso de Chocolate Mutti</h4>
+                    <p class="product-price">Bs. 119.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Beso de Chocolate Mutti', 119.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1535141192574-5d4897c13136?w=400" alt="Torta Tres Leches Mediano"></div>
+                    <h4 class="product-title">Torta Tres Leches Mediano</h4>
+                    <p class="product-price">Bs. 49.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Torta Tres Leches Mediano', 49.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400" alt="Larguito Maracuyá & Chocolate"></div>
+                    <h4 class="product-title">Larguito Maracuyá & Chocolate</h4>
+                    <p class="product-price">Bs. 99.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Larguito Maracuyá & Chocolate', 99.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=400" alt="Vela Bengala"></div>
+                    <h4 class="product-title">Vela Bengala</h4>
+                    <p class="product-price">Bs. 10.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Vela Bengala', 10.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400" alt="Larguito de Dulce de leche"></div>
+                    <h4 class="product-title">Larguito de Dulce de leche</h4>
+                    <p class="product-price">Bs. 99.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Larguito de Dulce de leche', 99.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card promo-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=400" alt="Mutti Chocomanjar"></div>
+                    <h4 class="product-title">Mutti Chocomanjar</h4>
+                    <p class="product-price"><span class="old-price">Bs. 199.00</span><span class="new-price">Bs. 99.00</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Mutti Chocomanjar', 99.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Rosa Negra Individual"></div>
+                    <h4 class="product-title">Rosa Negra Individual</h4>
+                    <p class="product-price">Bs. 67.00</p>
+                    <button class="btn-add-cart" onclick="addToCart('Rosa Negra Individual', 67.00)">AÑADIR AL CARRITO</button>
+                </div>
+                <div class="product-card promo-card">
+                    <div class="product-img-wrapper"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400" alt="Torta Oreo 10 Pers"></div>
+                    <h4 class="product-title">Torta Oreo (10 Pers.)</h4>
+                    <p class="product-price"><span class="old-price">Bs. 199.00</span><span class="new-price">Bs. 175.00</span></p>
+                    <button class="btn-add-cart" onclick="addToCart('Torta Oreo (10 Pers.)', 175.00)">AÑADIR AL CARRITO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 7: NOSOTROS -->
+    <div id="nosotros" class="tab-content">
+        <section class="category-section" style="max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem;">
+            <div class="section-title-box">
+                <h2>NUESTRA HISTORIA</h2>
+                <div class="title-underline"></div>
+                <p>El auténtico sabor de casa que une a los hogares cochabambinos.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1.5rem; text-align: center;">
+                <!-- Bloque 1: Sabor de casa -->
+                <div style="background: var(--c-card-cream, #FFFDF9); border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.8rem; box-shadow: 0 4px 12px rgba(61,30,22,0.05);">
+                    <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🥐</span>
+                    <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.5rem;">
+                        El auténtico sabor de casa
+                    </h3>
+                    <p style="font-size: 0.95rem; line-height: 1.6; color: #522A1F; margin: 0;">
+                        En <strong>La Morocha</strong> rescatamos las recetas tradicionales de antaño para llevar a tu mesa el verdadero sabor del hogar. Cada uno de nuestros horneados y postres está elaborado de forma artesanal, con ingredientes seleccionados y el cariño de siempre.
+                    </p>
+                </div>
+
+                <!-- Bloque 2: Crecimiento en pandemia -->
+                <div style="background: var(--c-card-cream, #FFFDF9); border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.8rem; box-shadow: 0 4px 12px rgba(61,30,22,0.05);">
+                    <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">💪</span>
+                    <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--c-accent, #C67D34); margin-bottom: 0.5rem;">
+                        Creciendo junto a las familias
+                    </h3>
+                    <p style="font-size: 0.95rem; line-height: 1.6; color: #522A1F; margin: 0;">
+                        Nuestra historia dio un gran salto durante la pandemia. En momentos difíciles, nos convertimos en el acompañamiento dulce y reconfortante de muchos hogares cochabambinos, lo que nos impulsó a crecer y renovar día a día nuestro compromiso con ustedes.
+                    </p>
+                </div>
+
+                <!-- Bloque 3: Cobertura y Horarios -->
+                <div style="background: var(--c-card-cream, #FFFDF9); border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.8rem; box-shadow: 0 4px 12px rgba(61,30,22,0.05);">
+                    <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🛵</span>
+                    <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.5rem;">
+                        De 8:00 a.m. a 8:00 p.m. en todo Cochabamba
+                    </h3>
+                    <p style="font-size: 0.95rem; line-height: 1.6; color: #522A1F; margin: 0;">
+                        Hoy llegamos a <strong>toda la ciudad de Cochabamba</strong> —desde el centro hasta cada rincón—. Ofrecemos un servicio de entrega continuo de <strong>12 horas al día (8:00 a.m. a 8:00 p.m.)</strong> para que disfrutes de tus desayunos, tardes de té y antojitos siempre frescos y a tiempo.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 8: SUCURSALES Y PUNTOS DE ENCUENTRO -->
+    <div id="sucursales" class="tab-content">
+        <section class="category-section" style="max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem;">
+            <div class="section-title-box">
+                <h2>SUCURSALES Y PUNTOS DE ENTREGA</h2>
+                <div class="title-underline"></div>
+                <p>Coordinamos entregas rápidas y seguras en los puntos más representativos de Cochabamba.</p>
+            </div>
+
+            <!-- FILTRO / SELECCIÓN DE ZONAS -->
+            <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                <button class="pill-filter active" onclick="filterPickupZone(this, 'all')">📍 Todos los puntos</button>
+                <button class="pill-filter" onclick="filterPickupZone(this, 'centro')">🏙️ Zona Centro</button>
+                <button class="pill-filter" onclick="filterPickupZone(this, 'norte')">🌳 Zona Norte</button>
+            </div>
+
+            <!-- GRILLA DE PUNTOS DE ENCUENTRO -->
+            <div class="grid-products" id="pickup-points-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.8rem;">
+
+                <!-- 1. El Correo (Centro) -->
+                <div class="product-card pickup-card" data-zone="centro" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=El+Correo+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA CENTRO</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">📬 El Correo</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Av. Ayacucho esquina Heroínas. Punto céntrico de entrega rápida.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=El+Correo+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('El Correo')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Plaza Principal 14 de Septiembre (Centro) -->
+                <div class="product-card pickup-card" data-zone="centro" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Plaza+14+de+Septiembre+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA CENTRO</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🏛️ Plaza Principal (14 de Sept.)</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Corazón de la ciudad. Entregas en aceras principales y bancos cercanos.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Plaza+14+de+Septiembre+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Plaza Principal 14 de Septiembre')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Plaza Sucre (Centro) -->
+                <div class="product-card pickup-card" data-zone="centro" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Plaza+Sucre+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA CENTRO</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🎓 Plaza Sucre</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Frente a la UMSS. Punto estratégico para estudiantes y universitarios.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Plaza+Sucre+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Plaza Sucre (UMSS)')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Terminal de Buses (Centro / Sur) -->
+                <div class="product-card pickup-card" data-zone="centro" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Terminal+de+Buses+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA CENTRO / SUR</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🚌 Terminal de Buses</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Ideal si estás de viaje o necesitas llevar horneados para el camino.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Terminal+de+Buses+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Terminal de Buses')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Plaza Colón (Centro) -->
+                <div class="product-card pickup-card" data-zone="centro" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Plaza+Colon+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA CENTRO</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🌳 Plaza Colón</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Inicio del Prado. Lugar amplio y accesible con fácil estacionamiento.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Plaza+Colon+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Plaza Colón')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Plazuela Tarija (Zona Norte) -->
+                <div class="product-card pickup-card" data-zone="norte" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Plazuela+Tarija+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-accent); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA NORTE</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🍃 Plazuela Tarija</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Zona norte tradicional. Punto tranquilo para recepcionar tu pedido.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Plazuela+Tarija+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Plazuela Tarija')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Sombrero de Chola (Zona Norte) -->
+                <div class="product-card pickup-card" data-zone="norte" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Sombrero+de+Chola+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-accent); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA NORTE</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">👒 Sombrero de Chola</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Rotonda Av. América. Punto de fácil referencia para la zona norte.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Sombrero+de+Chola+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Sombrero de Chola')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. Cine Center (Zona Norte) -->
+                <div class="product-card pickup-card" data-zone="norte" style="text-align: left; padding: 0; overflow: hidden;">
+                    <div style="position: relative; width: 100%; height: 160px;">
+                        <iframe width="100%" height="100%" frameborder="0" style="border:0;" 
+                            src="https://maps.google.com/maps?q=Cine+Center+Cochabamba&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                        </iframe>
+                        <span style="position: absolute; top: 10px; left: 10px; background: var(--c-accent); color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">ZONA NORTE</span>
+                    </div>
+                    <div style="padding: 1.2rem;">
+                        <h4 style="color: var(--c-primary); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.4rem;">🎬 Cine Center</h4>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">Av. Oquendo y Recoleta. Excelente punto para entregas por la tarde/noche.</p>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <a href="https://maps.google.com/?q=Cine+Center+Cochabamba" target="_blank" class="btn-branch-map" style="text-align: center; border-radius: 8px; border: 1px solid var(--c-accent); padding: 0.5rem; text-decoration: none;">📍 Ver en Google Maps</a>
+                            <button class="btn-add-cart" onclick="coordinarEntrega('Cine Center')">💬 Coordinar entrega aquí</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- PESTAÑA 9: CONTACTO & PREGUNTAS FRECUENTES -->
+    <div id="contacto" class="tab-content">
+        <!-- BANNER SUPERIOR DE CONTACTO -->
+        <section style="background: var(--c-primary, #3D1E16); color: #FFFDF9; padding: 3rem 1rem; text-align: center; border-bottom-left-radius: 40px; border-bottom-right-radius: 40px; margin-bottom: 3rem;">
+            <h2 style="font-size: 2.2rem; font-weight: 800; letter-spacing: 1px; margin-bottom: 0.5rem;">CONTACTO</h2>
+            <div style="width: 60px; height: 3px; background: var(--c-accent, #C67D34); margin: 0 auto 0.8rem auto;"></div>
+            <p style="font-size: 1.05rem; opacity: 0.9;">Estamos para ayudarte en cada momento.</p>
+        </section>
+
+        <!-- CONTENEDOR PRINCIPAL TIPO TARJETA DOBLE -->
+        <section style="max-width: 1100px; margin: 0 auto 4rem auto; padding: 0 1.5rem;">
+            <div style="background: #FFFFFF; border-radius: 20px; box-shadow: 0 10px 30px rgba(61,30,22,0.08); display: grid; grid-template-columns: 1.3fr 1fr; overflow: hidden; border: 1px solid var(--c-border, #E8D8C3);">
+                
+                <!-- COLUMNA IZQUIERDA: FORMULARIO DINÁMICO -->
+                <div style="padding: 2.5rem;">
+                    <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 1.5rem; text-transform: uppercase;">
+                        ENVÍANOS UN MENSAJE
+                    </h3>
+                    
+                    <form id="contact-form" onsubmit="sendContactForm(event)" style="display: flex; flex-direction: column; gap: 1.2rem;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--c-primary, #3D1E16); margin-bottom: 4px;">Nombre *</label>
+                                <input type="text" id="c-name" placeholder="Tu nombre" required style="width: 100%; padding: 0.7rem 1rem; border: 1px solid var(--c-border, #E8D8C3); border-radius: 8px; font-size: 0.9rem; outline: none; background: #FFFDF9;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--c-primary, #3D1E16); margin-bottom: 4px;">Teléfono *</label>
+                                <input type="tel" id="c-phone" placeholder="Tu celular" required style="width: 100%; padding: 0.7rem 1rem; border: 1px solid var(--c-border, #E8D8C3); border-radius: 8px; font-size: 0.9rem; outline: none; background: #FFFDF9;">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--c-primary, #3D1E16); margin-bottom: 4px;">Asunto *</label>
+                            <input type="text" id="c-subject" placeholder="Motivo de tu consulta" required style="width: 100%; padding: 0.7rem 1rem; border: 1px solid var(--c-border, #E8D8C3); border-radius: 8px; font-size: 0.9rem; outline: none; background: #FFFDF9;">
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--c-primary, #3D1E16); margin-bottom: 4px;">Mensaje *</label>
+                            <textarea id="c-msg" rows="4" placeholder="Escribe tu mensaje aquí..." required style="width: 100%; padding: 0.7rem 1rem; border: 1px solid var(--c-border, #E8D8C3); border-radius: 8px; font-size: 0.9rem; outline: none; background: #FFFDF9; resize: vertical;"></textarea>
+                        </div>
+
+                        <button type="submit" style="background: var(--c-accent, #C67D34); color: white; border: none; padding: 0.85rem 2rem; border-radius: 999px; font-weight: 800; font-size: 0.95rem; cursor: pointer; align-self: flex-end; transition: transform 0.2s ease, background 0.2s ease;">
+                            ENVIAR POR WHATSAPP ➔
+                        </button>
+                    </form>
+                </div>
+
+                <!-- COLUMNA DERECHA: INFORMACIÓN Y ESTILO INSTITUCIONAL -->
+                <div style="background: #3D1E16; color: #FFFDF9; padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <h3 style="font-size: 1.4rem; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 1.8rem; text-transform: uppercase; border-bottom: 2px solid rgba(255,255,255,0.15); padding-bottom: 0.6rem;">
+                            INFORMACIÓN
+                        </h3>
+
+                        <div style="margin-bottom: 1.2rem;">
+                            <strong style="display: block; font-size: 0.8rem; text-transform: uppercase; opacity: 0.75; margin-bottom: 2px;">Teléfono:</strong>
+                            <span style="font-size: 1rem; font-weight: 600;">73801570</span>
+                        </div>
+
+                        <div style="margin-bottom: 1.2rem;">
+                            <strong style="display: block; font-size: 0.8rem; text-transform: uppercase; opacity: 0.75; margin-bottom: 2px;">E-Mail:</strong>
+                            <span style="font-size: 0.95rem; word-break: break-all;">cocahugocamacho522@gmail.com</span>
+                        </div>
+
+                        <div style="margin-bottom: 1.8rem;">
+                            <strong style="display: block; font-size: 0.8rem; text-transform: uppercase; opacity: 0.75; margin-bottom: 2px;">Tienda Online & Ubicación:</strong>
+                            <span style="font-size: 0.9rem; line-height: 1.5;">Calle Cucardas y Eudoro Galindo, Zona Norte (Cochabamba)</span>
+                        </div>
+                    </div>
+
+                    <!-- BOTÓN PREGUNTAS FRECUENTES -->
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button onclick="scrollToFAQ()" style="background: #FFFDF9; color: var(--c-primary, #3D1E16); border: none; border-radius: 999px; padding: 0.75rem 1.5rem; font-weight: 800; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: transform 0.2s ease;">
+                            PREGUNTAS FRECUENTES
+                        </button>
+                        <div style="margin-top: 1.8rem; text-align: center;">
+                            <span style="font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; display: block;">LA MOROCHA</span>
+                            <span style="font-size: 0.7rem; opacity: 0.7; letter-spacing: 2px;">TRADICIÓN Y SABOR DE CASA</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECCIÓN DE PREGUNTAS FRECUENTES (FAQ) -->
+        <div id="faq-section" style="max-width: 1100px; margin: 0 auto 4rem auto; padding: 0 1.5rem;">
+            <div class="section-title-box" style="text-align: center; margin-bottom: 2.5rem;">
+                <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--c-primary, #3D1E16);">PREGUNTAS FRECUENTES</h3>
+                <div class="title-underline"></div>
+                <p style="color: #666; font-size: 0.95rem;">Preguntas que pueden ser de tu interés.</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+                <!-- FAQ 1 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Es seguro comprar online?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">Nuestra Tienda Virtual conecta directamente tus pedidos de forma segura mediante WhatsApp con confirmación inmediata.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 2 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Puedo enviar un pedido como regalo?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">¡Así es! Al finalizar tu compra o coordinar por WhatsApp, puedes indicar los datos de la persona agasajada y una dedicatoria especial.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 3 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Puedo programar la entrega de un pedido?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">Claro que sí, operamos de 8:00 a.m. a 8:00 p.m. Podrás elegir la hora aproximada para recibir o enviar tus horneados frescos.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 4 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Cómo me entero de las ofertas?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">Revisa nuestra sección de "Promos de la Semana" en la página principal o escríbenos directamente a nuestro WhatsApp.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 5 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Hasta dónde realizan envíos?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">Cubrimos toda la ciudad de Cochabamba (zona norte, centro y sur) con entregas continuas de 8:00 a.m. a 8:00 p.m.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 6 -->
+                <div style="background: #FFFDF9; border: 1px solid var(--c-border, #E8D8C3); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(61,30,22,0.03);">
+                    <div style="display: flex; align-items: flex-start; gap: 0.8rem;">
+                        <span style="background: var(--c-primary, #3D1E16); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; flex-shrink: 0;">?</span>
+                        <div>
+                            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--c-primary, #3D1E16); margin-bottom: 0.4rem;">¿Dónde se ubica la tienda online?</h4>
+                            <p style="font-size: 0.85rem; color: #555; line-height: 1.5; margin: 0;">Nuestra base de operaciones se encuentra en Calle Cucardas y Eudoro Galindo, Zona Norte, Cochabamba.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        /* ================= DATOS DEL NEGOCIO ================= */
+        const WHATSAPP_NUMBER = '59173801570';
+
+        /* ================= NAVEGACIÓN POR PESTAÑAS ================= */
+        function showTab(tabId, element) {
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active-tab'));
+
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.classList.add('active-tab');
+            }
+
+            if (element) {
+                const links = document.querySelectorAll('nav a');
+                links.forEach(link => link.classList.remove('active'));
+                element.classList.add('active');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Ir a una pestaña desde botones de la pantalla de inicio (marca también el menú)
+        function goToTab(tabId) {
+            const link = document.querySelector(`nav a[onclick*="'${tabId}'"]`);
+            showTab(tabId, link);
+        }
+
+        /* ================= FORMULARIO DE CONTACTO A WHATSAPP ================= */
+        function sendContactForm(event) {
+            event.preventDefault();
+            const name = document.getElementById('c-name').value.trim();
+            const phone = document.getElementById('c-phone').value.trim();
+            const subject = document.getElementById('c-subject').value.trim();
+            const msg = document.getElementById('c-msg').value.trim();
+
+            let text = `*¡NUEVO MENSAJE DE CONTACTO - LA MOROCHA!* 🍰\n\n`;
+            text += `*Nombre:* ${name}\n`;
+            text += `*Teléfono:* ${phone}\n`;
+            text += `*Asunto:* ${subject}\n`;
+            text += `*Mensaje:* ${msg}\n`;
+
+            const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function scrollToFAQ() {
+            const faq = document.getElementById('faq-section');
+            if (faq) {
+                faq.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        /* ================= FILTRO Y ENTREGAS EN SUCURSALES ================= */
+        function filterPickupZone(btn, zone) {
+            document.querySelectorAll('#sucursales .pill-filter').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+
+            const items = document.querySelectorAll('.pickup-card');
+            items.forEach(item => {
+                const itemZone = item.getAttribute('data-zone');
+                if (zone === 'all' || itemZone === zone) {
+                    item.style.display = "block";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        }
+
+        function coordinarEntrega(lugar) {
+            const msg = `¡Hola La Morocha! 🍰 Quisiera coordinar una entrega de pedido en el punto de encuentro: *${lugar}*.`;
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        /* ================= CARRUSEL PROMOCIONAL ================= */
+        let currentSlideIndex = 0;
+        let slideInterval = null;
+        let carouselPaused = false;
+
+        function showSlide(index) {
+            const slides = document.querySelectorAll('.carousel-slide');
+            const dots = document.querySelectorAll('.dot');
+            if (!slides.length) return;
+
+            if (index >= slides.length) currentSlideIndex = 0;
+            else if (index < 0) currentSlideIndex = slides.length - 1;
+            else currentSlideIndex = index;
+
+            slides.forEach(slide => slide.classList.remove('active'));
+            dots.forEach(dot => dot.classList.remove('active'));
+
+            slides[currentSlideIndex].classList.add('active');
+            if (dots[currentSlideIndex]) {
+                dots[currentSlideIndex].classList.add('active');
+            }
+            restartAutoPlay();
+        }
+
+        function moveSlide(step) { showSlide(currentSlideIndex + step); }
+        function currentSlide(index) { showSlide(index); }
+        function restartAutoPlay() {
+            clearInterval(slideInterval);
+            if (carouselPaused) return;
+            slideInterval = setInterval(() => moveSlide(1), 4000);
+        }
+
+        // Pausa al pasar el mouse + deslizar con el dedo en celular
+        function initCarouselInteractions() {
+            const carousel = document.querySelector('.carousel-container');
+            if (!carousel) return;
+
+            carousel.addEventListener('mouseenter', () => {
+                carouselPaused = true;
+                clearInterval(slideInterval);
+            });
+            carousel.addEventListener('mouseleave', () => {
+                carouselPaused = false;
+                restartAutoPlay();
+            });
+
+            let touchStartX = 0;
+            carousel.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].clientX;
+            }, { passive: true });
+            carousel.addEventListener('touchend', e => {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                if (Math.abs(dx) > 50) moveSlide(dx < 0 ? 1 : -1);
+            }, { passive: true });
+        }
+
+        /* ================= LÓGICA DEL CARRITO DE COMPRAS ================= */
+        let cart = [];
+
+        function toggleCart() {
+            const drawer = document.getElementById('cart-drawer');
+            drawer.classList.toggle('active');
+            document.getElementById('cart-overlay').classList.toggle('active');
+            // Oculta los botones flotantes mientras el carrito está abierto
+            document.body.classList.toggle('cart-open', drawer.classList.contains('active'));
+        }
+
+        function addToCart(title, price) {
+            const existingItem = cart.find(item => item.title === title);
+
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ title, price, quantity: 1 });
+            }
+
+            updateCartUI();
+            bumpFab();
+            toggleCart();
+        }
+
+        function changeQuantity(title, delta) {
+            const item = cart.find(item => item.title === title);
+            if (!item) return;
+
+            item.quantity += delta;
+
+            if (item.quantity <= 0) {
+                cart = cart.filter(i => i.title !== title);
+            }
+
+            updateCartUI();
+        }
+
+        // Pequeño "rebote" del carrito flotante al añadir un producto
+        function bumpFab() {
+            const fab = document.getElementById('fab-cart');
+            if (!fab) return;
+            fab.classList.remove('bump');
+            void fab.offsetWidth; // reinicia la animación
+            fab.classList.add('bump');
+        }
+
+        // Actualiza el carrito flotante (contador + total)
+        function updateFab(totalCount, totalPrice) {
+            const badge = document.getElementById('fab-badge');
+            const totalEl = document.getElementById('fab-total');
+            if (!badge || !totalEl) return;
+
+            badge.textContent = totalCount;
+            badge.classList.toggle('show', totalCount > 0);
+            totalEl.textContent = totalCount > 0 ? `Bs. ${totalPrice.toFixed(2)}` : 'Mi carrito';
+        }
+
+        function updateCartUI() {
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartCountElement = document.getElementById('cart-count');
+            const cartTotalElement = document.getElementById('cart-total');
+
+            const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCountElement.textContent = totalCount;
+
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotalElement.textContent = `Bs. ${totalPrice.toFixed(2)}`;
+
+            updateFab(totalCount, totalPrice);
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '<p class="empty-cart-msg">Tu carrito está vacío</p>';
+                return;
+            }
+
+            let html = '';
+            cart.forEach(item => {
+                html += `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <h4>${item.title}</h4>
+                            <span class="cart-item-price">Bs. ${(item.price * item.quantity).toFixed(2)}</span>
+                        </div>
+                        <div class="cart-item-controls">
+                            <button class="qty-btn" onclick="changeQuantity('${item.title}', -1)">-</button>
+                            <span class="item-qty">${item.quantity}</span>
+                            <button class="qty-btn" onclick="changeQuantity('${item.title}', 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            cartItemsContainer.innerHTML = html;
+        }
+
+        /* ================= PROCESAR PEDIDO Y FACTURA ================= */
+        function processOrder() {
+            if (cart.length === 0) {
+                alert('El carrito está vacío. Agrega productos antes de finalizar.');
+                return;
+            }
+
+            const name = document.getElementById('client-name').value.trim();
+            const nit = document.getElementById('client-nit').value.trim();
+
+            if (!name || !nit) {
+                alert('Por favor completa el Nombre/Razón Social y NIT/CI para la factura.');
+                return;
+            }
+
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // Generar Factura en pantalla
+            generateInvoiceModal(name, nit, totalPrice);
+
+            // Construir mensaje para WhatsApp
+            let message = `*¡NUEVO PEDIDO - LA MOROCHA!* 🍰\n\n`;
+            message += `*Cliente:* ${name}\n`;
+            message += `*NIT/CI:* ${nit}\n\n`;
+            message += `*Detalle del Pedido:*\n`;
+
+            cart.forEach((item, index) => {
+                message += `${index + 1}. ${item.title} x${item.quantity} - Bs. ${(item.price * item.quantity).toFixed(2)}\n`;
+            });
+
+            message += `\n*TOTAL:* Bs. ${totalPrice.toFixed(2)}\n\n`;
+            message += `_Por favor, confírmenme el método de pago y la entrega._`;
+
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+
+            // Redirigir a WhatsApp
+            window.open(whatsappUrl, '_blank');
+
+            // Limpiar formulario y carrito
+            cart = [];
+            updateCartUI();
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-nit').value = '';
+            toggleCart();
+        }
+
+        function generateInvoiceModal(name, nit, total) {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+            const invCode = 'FACT-' + Math.floor(100000 + Math.random() * 900000);
+
+            document.getElementById('inv-code').textContent = 'Nº: ' + invCode;
+            document.getElementById('inv-date').textContent = dateStr;
+            document.getElementById('inv-client').textContent = name;
+            document.getElementById('inv-nit').textContent = nit;
+
+            let tbodyHtml = '';
+            cart.forEach(item => {
+                tbodyHtml += `
+                    <tr>
+                        <td>${item.quantity}</td>
+                        <td>${item.title}</td>
+                        <td class="num">Bs. ${(item.price * item.quantity).toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('inv-items-body').innerHTML = tbodyHtml;
+            document.getElementById('inv-total').textContent = `Bs. ${total.toFixed(2)}`;
+            document.getElementById('invoice-modal').classList.add('active');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoice-modal').classList.remove('active');
+        }
+
+        /* ================= BOTÓN FLOTANTE DE WHATSAPP ================= */
+        function initWhatsAppButton() {
+            const btn = document.getElementById('fab-whatsapp');
+            if (!btn) return;
+            const msg = '¡Hola La Morocha! 🍰 Quisiera hacer una consulta.';
+            btn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+        }
+
+        /* ================= INGREDIENTES DE CADA PRODUCTO ================= */
+        // Edita aquí los ingredientes reales de tus recetas.
+        // La clave debe ser IGUAL al nombre que aparece en la tarjeta del producto.
+        const INGREDIENTS = {
+            // Promociones
+            'Combo Tarde de Té': '2 cuñapés (almidón de yuca, queso, huevo, leche, mantequilla), 2 empanadas de queso (harina de trigo, queso, mantequilla) y 2 cafés.',
+            'Duo Mini Tortas Morochas': 'Harina de trigo, huevos, azúcar, cacao, mantequilla, leche y crema de chocolate.',
+            'Six-Pack Rolls de Canela': 'Harina de trigo, leche, mantequilla, azúcar, huevo, levadura, canela y glaseado de azúcar.',
+            'Pack 4 Brownies': 'Chocolate, mantequilla, azúcar, huevos, harina de trigo y cacao.',
+            'Combo Desayuno Morocha': 'Pan de queso, medialuna y bebida caliente. Pan: almidón de yuca, queso, huevo, leche. Medialuna: harina, mantequilla, huevo, azúcar.',
+            'Party Pack Horneados (30 unid.)': 'Surtido de empanadas, cuñapés y pan de queso: harina de trigo, almidón de yuca, queso, huevo, leche y mantequilla.',
+            'Combo 3 Tartaletas': 'Masa de harina, mantequilla, azúcar y huevo; crema pastelera (leche, huevo, azúcar, maicena) y fruta.',
+
+            // Repostería
+            'Pie de Limón Individual': 'Masa quebrada (harina, mantequilla, azúcar), limón, leche condensada, huevos y merengue.',
+            'Tres Leches Individual': 'Bizcocho (harina, huevos, azúcar), leche evaporada, leche condensada, crema de leche, vainilla y chantilly.',
+            'Rosa Negra Individual': 'Bizcocho de chocolate, ganache de chocolate negro, crema de leche, cacao, huevos, mantequilla y azúcar.',
+            'Aro Marmolado': 'Harina de trigo, huevos, azúcar, mantequilla, leche, cacao y vainilla.',
+            'Aro de Naranja': 'Harina de trigo, huevos, azúcar, mantequilla, jugo y ralladura de naranja, polvo de hornear.',
+            'Bombones en Caja': 'Chocolate, manteca de cacao, crema de leche y rellenos surtidos.',
+            'Brownie Porción': 'Chocolate, mantequilla, azúcar, huevos, harina de trigo y cacao.',
+            'Porción Rosa Negra': 'Bizcocho de chocolate, ganache de chocolate negro, crema de leche, cacao, huevos, mantequilla y azúcar.',
+            'Pie de Limón Mediano': 'Masa quebrada (harina, mantequilla, azúcar), limón, leche condensada, huevos y merengue.',
+            'Torta Tres Leches Mediano': 'Bizcocho (harina, huevos, azúcar), leche evaporada, leche condensada, crema de leche, vainilla y chantilly.',
+            'Medialuna': 'Harina de trigo, mantequilla, leche, azúcar, huevo, levadura y almíbar.',
+            'Pie de Frutilla Med.': 'Masa quebrada (harina, mantequilla, azúcar), frutillas frescas, crema pastelera y gelatina neutra.',
+
+            // Panadería
+            'Empanadas de Queso': 'Harina de trigo, queso, mantequilla, huevo y sal.',
+            'Cuñapé Tradicional': 'Almidón de yuca, queso, huevo, leche, mantequilla y sal.',
+            'Croissant de Mantequilla': 'Harina de trigo, mantequilla, leche, azúcar, levadura y sal.',
+            'Pan de Queso Especial': 'Almidón de yuca, queso, huevo, leche y aceite.',
+            'Baguette Artesanal': 'Harina de trigo, agua, levadura y sal.',
+            'Empanada de Carne': 'Harina de trigo, carne de res, cebolla, huevo, comino y mantequilla.',
+
+            // Tortas
+            'Torta Rosa Negra': 'Bizcocho de chocolate, ganache de chocolate negro, crema de leche, cacao, huevos, mantequilla y azúcar.',
+            'Rosa Negra Mutti (10 P)': 'Bizcocho de chocolate, ganache de chocolate negro, crema de leche, cacao, huevos, mantequilla y azúcar.',
+            'Mutti Chocomanjar Chiquitana': 'Bizcocho de chocolate, manjar (dulce de leche), crema de chocolate, huevos, harina y azúcar.',
+            'Mutti Coco & Limón': 'Bizcocho, coco rallado, limón, leche condensada, crema de leche, huevos y harina.',
+            'Pasión': 'Bizcocho, mousse de maracuyá, crema de leche, azúcar, huevos, harina y gelatina.',
+            'Beso de Chocolate Mutti': 'Bizcocho de chocolate, ganache, crema de leche, cacao, huevos, harina y azúcar.',
+            'Larguito Maracuyá & Chocolate': 'Bizcocho, mousse de maracuyá, ganache de chocolate, crema de leche, huevos y harina.',
+            'Vela Bengala': 'Vela de chispas para decorar tortas. No comestible: retirar antes de servir.',
+            'Larguito de Dulce de leche': 'Bizcocho, dulce de leche, crema de leche, huevos, harina y azúcar.',
+            'Mutti Chocomanjar': 'Bizcocho de chocolate, manjar (dulce de leche), crema de chocolate, huevos, harina y azúcar.',
+            'Torta Oreo (10 Pers.)': 'Bizcocho de chocolate, galletas Oreo, queso crema, crema de leche, chocolate, huevos y harina.'
+        };
+
+        function addIngredientOverlays() {
+            document.querySelectorAll('.product-card').forEach(card => {
+                const wrapper = card.querySelector('.product-img-wrapper');
+                const titleEl = card.querySelector('.product-title');
+                if (!wrapper || !titleEl || wrapper.querySelector('.ingredients-overlay')) return;
+
+                const title = titleEl.textContent.trim();
+                const text = INGREDIENTS[title] || 'Consúltanos los ingredientes por WhatsApp.';
+
+                const overlay = document.createElement('div');
+                overlay.className = 'ingredients-overlay';
+
+                const heading = document.createElement('strong');
+                heading.textContent = title === 'Vela Bengala' ? 'Información' : 'Ingredientes';
+
+                const paragraph = document.createElement('p');
+                paragraph.textContent = text;
+
+                overlay.appendChild(heading);
+                overlay.appendChild(paragraph);
+                wrapper.appendChild(overlay);
+            });
+
+            // En celulares (sin mouse): tocar la foto muestra / oculta los ingredientes
+            if (window.matchMedia('(hover: none)').matches) {
+                document.querySelectorAll('.product-img-wrapper').forEach(wrapper => {
+                    wrapper.addEventListener('click', () => {
+                        wrapper.closest('.product-card').classList.toggle('show-ingredients');
+                    });
+                });
+            }
+        }
+
+        /* ================= PANTALLA DE INICIO DINÁMICA ================= */
+
+        // Productos de "Te recomendamos" (usa el nombre exacto de la tarjeta; cámbialos a tu gusto)
+        const RECOMMENDED = [
+            'Torta Oreo (10 Pers.)',
+            'Pack 4 Brownies',
+            'Croissant de Mantequilla',
+            'Pie de Limón Individual',
+            'Cuñapé Tradicional',
+            'Mutti Chocomanjar'
+        ];
+
+        // Arma la fila copiando tarjetas que ya existen en el menú
+        function buildRecommended() {
+            const row = document.getElementById('recommended-row');
+            if (!row) return;
+            const cards = Array.from(document.querySelectorAll('.grid-products .product-card'));
+            RECOMMENDED.forEach(title => {
+                const source = cards.find(c => c.querySelector('.product-title').textContent.trim() === title);
+                if (source) row.appendChild(source.cloneNode(true));
+            });
+        }
+
+        // Saludo según la hora
+        function updateGreeting() {
+            const hour = new Date().getHours();
+            let text = '¡Buenas noches!';
+            let emoji = '🌙';
+            if (hour < 12) { text = '¡Buenos días!'; emoji = '☀️'; }
+            else if (hour < 19) { text = '¡Buenas tardes!'; emoji = '🌤️'; }
+            document.getElementById('greeting-text').textContent = text;
+            document.getElementById('greeting-emoji').textContent = emoji;
+        }
+
+        // Cuenta regresiva hasta el domingo a las 23:59:59
+        function getWeekEnd() {
+            const now = new Date();
+            const daysToSunday = (7 - now.getDay()) % 7;
+            const end = new Date(now);
+            end.setDate(now.getDate() + daysToSunday);
+            end.setHours(23, 59, 59, 0);
+            return end;
+        }
+
+        function updateCountdown() {
+            const diff = Math.max(0, getWeekEnd() - new Date());
+            const pad = n => String(n).padStart(2, '0');
+            document.getElementById('cd-days').textContent = pad(Math.floor(diff / 86400000));
+            document.getElementById('cd-hours').textContent = pad(Math.floor(diff / 3600000) % 24);
+            document.getElementById('cd-mins').textContent = pad(Math.floor(diff / 60000) % 60);
+            document.getElementById('cd-secs').textContent = pad(Math.floor(diff / 1000) % 60);
+        }
+
+        // Palabra rotativa de la bienvenida
+        function startRotatingWord() {
+            const el = document.getElementById('rotating-word');
+            if (!el) return;
+            const words = ['Tortas', 'Brownies', 'Cuñapés', 'Postres', 'Café y empanadas', 'Croissants'];
+            let i = 0;
+            setInterval(() => {
+                el.classList.add('fade-out');
+                setTimeout(() => {
+                    i = (i + 1) % words.length;
+                    el.textContent = words[i];
+                    el.classList.remove('fade-out');
+                }, 300);
+            }, 2500);
+        }
+
+        // Aparición suave al hacer scroll
+        function initReveal() {
+            const items = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) {
+                items.forEach(el => el.classList.add('visible'));
+                return;
+            }
+            const observer = new IntersectionObserver((entries, obs) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        obs.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.15 });
+            items.forEach(el => observer.observe(el));
+        }
+
+        function initHome() {
+            updateGreeting();
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            startRotatingWord();
+            initReveal();
+            initCarouselInteractions();
+        }
+
+        /* ================= PROTECCIÓN: NINGUNA FOTO EN BLANCO ================= */
+        // Si una foto no carga, se muestra un emoji con el nombre del producto.
+        // Las fotos originales NO se cambian.
+        function fallbackImage(label) {
+            const t = label.toLowerCase();
+            let emoji = '🍰';
+            if (t.includes('empanada')) emoji = '🥟';
+            else if (t.includes('croissant') || t.includes('medialuna')) emoji = '🥐';
+            else if (t.includes('baguette')) emoji = '🥖';
+            else if (t.includes('queso') || t.includes('cuñapé') || t.includes('cunape')) emoji = '🧀';
+            else if (t.includes('brownie') || t.includes('bombon') || t.includes('chocolate') || t.includes('rosa negra')) emoji = '🍫';
+            else if (t.includes('limón') || t.includes('limon')) emoji = '🍋';
+            else if (t.includes('frutilla')) emoji = '🍓';
+            else if (t.includes('naranja')) emoji = '🍊';
+            else if (t.includes('canela') || t.includes('desayuno')) emoji = '🥐';
+            else if (t.includes('té') || t.includes('cafe') || t.includes('café')) emoji = '☕';
+            else if (t.includes('vela')) emoji = '🎇';
+            else if (t.includes('torta') || t.includes('mutti') || t.includes('larguito') || t.includes('pasión') || t.includes('oreo')) emoji = '🎂';
+
+            const safe = label.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+                <rect width="100%" height="100%" fill="#F2E8DC"/>
+                <text x="50%" y="48%" font-size="90" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+                <text x="50%" y="82%" font-size="20" font-family="Arial" fill="#5a3e2b" text-anchor="middle">${safe}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function protectImages() {
+            const imgs = document.querySelectorAll('.product-img-wrapper img, .hero-image img');
+            imgs.forEach(img => {
+                const card = img.closest('.product-card');
+                const label = card
+                    ? card.querySelector('.product-title').textContent.trim()
+                    : (img.alt || 'La Morocha');
+
+                const useFallback = function () {
+                    img.onerror = null;
+                    img.src = fallbackImage(label);
+                };
+
+                img.onerror = useFallback;
+                // Si ya falló antes de que se activara la protección
+                if (img.complete && img.naturalWidth === 0) useFallback();
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            buildRecommended();      // 1) copia las tarjetas recomendadas
+            protectImages();         // 2) protege todas las fotos (incluye las copias)
+            addIngredientOverlays(); // 3) ingredientes en todas las tarjetas (incluye las copias)
+            initWhatsAppButton();    // 4) enlace del botón flotante de WhatsApp
+            updateCartUI();          // 5) estado inicial del carrito flotante
+            showSlide(0);
+            initHome();
+        });
+    </script>
+</body>
+</html>
